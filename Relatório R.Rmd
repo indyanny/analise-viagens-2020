@@ -1,0 +1,106 @@
+---
+title: "Relatório Análise de Viagens a Serviço (2020)"
+output:
+  pdf_document: default
+  html_document:
+    df_print: paged
+date: "2026-12-26"
+---
+
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, warning = FALSE, message = FALSE, fig.width = 8, fig.height = 5)
+options(scipen = 999)
+
+library(dplyr)
+library(ggplot2)
+```
+
+```{r carregar-dados}
+viagens <- read.csv(
+file = "C:/2020_20261220_Viagens/2020_Viagem.csv",
+sep = ';',
+dec = ',',
+fileEncoding = "Latin1"
+)
+
+viagens$data.inicio <- as.Date(viagens$Período...Data.de.início,
+                               "%d/%m/%Y")
+viagens$data.inicio.formatada <- format(viagens$data.inicio, "%Y-%m")
+```
+
+## Introdução
+
+Este relatório apresenta a análise exploratória realizada no ano de 2020, destacando os órgãos com maiores despesas, os principais destinos e a evolução mensal das viagens.
+
+
+## 1. Órgãos que mais gastaram com passagens aéreas
+
+O gráfico abaixo apresenta os 15 órgãos superiores com maior volume de gastos em passagens:
+
+```{r grafico-1}
+p1 <- viagens %>%
+  group_by(Nome.do.órgão.superior) %>%
+  summarise(n = sum(Valor.passagens)) %>%
+  arrange(desc(n)) %>%
+  top_n(15)
+
+names(p1) <- c("orgao","valor")
+
+ggplot(p1,aes(x = reorder(orgao,valor), y = valor))+
+  geom_bar(stat = "identity", fill = "#0ba791")+
+  geom_text(aes(label = paste0("R$ ", round(valor / 1e6, 1), "M")), hjust = -0.1, size = 3)+
+  coord_flip()+
+  scale_y_continuous(expand = expansion(mult = c(0, 0.25)))+
+  labs(x = "Órgãos", 
+       y = "Valor Gasto (em Milhões de R$)", 
+       title = "Top 15 Órgãos por Gasto com Passagens")+
+  theme_minimal()
+```
+\newpage
+
+## 2. Valores gastos por cidade de destino 
+
+Abaixo estão listados os 15 destinos que concentraram os maiores valores de passagens:
+
+```{r grafico-2}
+p2 <- viagens %>%
+  group_by(Destinos) %>%
+  summarise(n = sum(Valor.passagens)) %>%
+  arrange(desc(n)) %>%
+  top_n(15)
+
+names(p2) <- c('destino','valor')
+
+ggplot(p2,aes(x = reorder(destino,valor), y = valor))+
+  geom_bar(stat ="identity", fill = "#0ba791")+
+  geom_text(aes(label = paste0("R$ ", round(valor / 1e6, 1), "M")), hjust = -0.1, size = 3)+
+  coord_flip()+
+  scale_y_continuous(expand = expansion(mult = c(0, 0.25)))+
+  labs(x = "Destino", 
+       y = "Valor Gasto (em Milhões de R$)",
+       title = "Top 15 Destinos por Valor Gasto")+
+  theme_minimal()
+```
+\newpage
+
+## 3. Quantidade de viagens por mês 
+
+O gráfico de linhas ilustra a variação do número de processos de viagem ao longo dos meses do ano de 2020:
+
+```{r grafico-3}
+p3 <- viagens %>%
+  group_by(data.inicio.formatada) %>%
+  summarise(qtd = n_distinct(Identificador.do.processo.de.viagem))
+
+ggplot(p3,aes(x = data.inicio.formatada, y = qtd, group = 1))+
+  geom_line(color = "#0ba791", linewidth =  1)+
+  geom_point(color = "#0ba791", size = 2.5)+
+  labs(x = "Mês/Ano", y = "Quantidade de Viagens", title = "Evolução Mensal de Viagens")+
+  theme_minimal()+
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+```
+
+## Conclusão
+
+Com base nos dados analisados observa-se uma queda acentuada no volume de viagens a partir de março/abril de 2020 (reflexo da pandemia), concentrando-se os maiores recursos em órgãos específicos e capitais estratégicas,
